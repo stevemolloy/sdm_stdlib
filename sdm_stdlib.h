@@ -20,6 +20,9 @@ void sdm_arena_destroy(SDM_MemArena *arena);
 
 #ifdef SDM_STDLIB_IMPLEMENTATION
 
+#define SDM_ARENA_ALIGN 0x20
+#define SDM_ARENA_DEFAULT_CAP (8 * 1024 * 1024)
+
 void sdm_arena_init(SDM_MemArena *arena, size_t capacity) {
   arena->used = 0;
   arena->capacity = capacity;
@@ -30,22 +33,27 @@ void sdm_arena_init(SDM_MemArena *arena, size_t capacity) {
   }
   memset(arena->memory, 0, capacity);
 }
-#define ALIGN 0x20
+
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
-  // TODO: If called on an empty arena, it should call the init
-  //       function using a default capacity
   // TODO: Extend to "next" arena if needed
 
-  size_t remainder = size % ALIGN;
+  if (arena->memory == NULL) {
+    if (arena->capacity == 0) {
+	arena->capacity = SDM_ARENA_DEFAULT_CAP;
+    }
+    sdm_arena_init(arena, arena->capacity);
+  }
+
+  size_t remainder = size % SDM_ARENA_ALIGN;
   if (remainder != 0)
-    size = ((size / ALIGN) + 1) * ALIGN;
+    size = ((size / SDM_ARENA_ALIGN) + 1) * SDM_ARENA_ALIGN;
 
   if (arena->used + size > arena->capacity) {
     fprintf(stderr, "ERR: Arena alloc failed\n");
     exit(1);
   }
   void *ret_val = arena->memory + arena->used;
-  arena->used += (size == 0) ? ALIGN : size;
+  arena->used += (size == 0) ? SDM_ARENA_ALIGN : size;
   return ret_val;
 }
 
