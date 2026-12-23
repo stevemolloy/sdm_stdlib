@@ -30,18 +30,22 @@ void sdm_arena_init(SDM_MemArena *arena, size_t capacity) {
   }
   memset(arena->memory, 0, capacity);
 }
-
+#define ALIGN 0x20
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
-  // TODO: Memory should be 8-byte(?) aligned
   // TODO: If called on an empty arena, it should call the init
   //       function using a default capacity
   // TODO: Extend to "next" arena if needed
+
+  size_t remainder = size % ALIGN;
+  if (remainder != 0)
+    size = ((size / ALIGN) + 1) * ALIGN;
+
   if (arena->used + size > arena->capacity) {
     fprintf(stderr, "ERR: Arena alloc failed\n");
     exit(1);
   }
   void *ret_val = arena->memory + arena->used;
-  arena->used += (size == 0) ? 1 : size;
+  arena->used += (size == 0) ? ALIGN : size;
   return ret_val;
 }
 
