@@ -41,8 +41,7 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
     exit(1);
   }
   void *ret_val = arena->memory + arena->used;
-  // TODO: Reserve at least 1 byte if size==0
-  arena->used += size;
+  arena->used += (size == 0) ? 1 : size;
   return ret_val;
 }
 
