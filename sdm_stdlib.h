@@ -58,7 +58,9 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
 
   if (arena->used + size > arena->capacity) {
     assert(arena->next != NULL);
-    sdm_arena_init(arena->next, arena->capacity);
+    if (arena->next->capacity == 0) {
+      arena->next->capacity = (size > arena->capacity) ? size : arena->capacity;
+    }
     return sdm_arena_alloc(arena->next, size);
   }
   
@@ -68,7 +70,6 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
 }
 
 void sdm_arena_destroy(SDM_MemArena *arena) {
-  // TODO: If implemented as a linked-list of arenas, destroy them recursively
   if (arena->next->memory != NULL) {
     sdm_arena_destroy(arena->next);
   }
