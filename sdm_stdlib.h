@@ -9,6 +9,7 @@ typedef struct SDM_MemArena {
   size_t capacity;
   size_t used;
   void *memory;
+  // TODO: Linked list of arenas
 } SDM_MemArena;
 
 void sdm_arena_init(SDM_MemArena *arena, size_t capacity);
@@ -31,6 +32,7 @@ void sdm_arena_init(SDM_MemArena *arena, size_t capacity) {
 }
 
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
+  // TODO: Memory should be 8-byte(?) aligned
   // TODO: If called on an empty arena, it should call the init
   //       function using a default capacity
   // TODO: Extend to "next" arena if needed
