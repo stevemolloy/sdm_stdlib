@@ -4,13 +4,16 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <assert.h>
 
-typedef struct SDM_MemArena {
+typedef struct SDM_MemArena SDM_MemArena;
+
+struct SDM_MemArena {
   size_t capacity;
   size_t used;
   void *memory;
-  // TODO: Linked list of arenas
-} SDM_MemArena;
+  SDM_MemArena *next;
+};
 
 void sdm_arena_init(SDM_MemArena *arena, size_t capacity);
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size);
@@ -32,11 +35,16 @@ void sdm_arena_init(SDM_MemArena *arena, size_t capacity) {
     exit(1);
   }
   memset(arena->memory, 0, capacity);
+
+  arena->next = malloc(sizeof(SDM_MemArena));
+  if (arena->next == NULL) {
+      fprintf(stderr, "ERR: Memory error.\n");
+      exit(1);
+  }
+  memset(arena->next, 0, sizeof(*arena->next));
 }
 
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
-  // TODO: Extend to "next" arena if needed
-
   if (arena->memory == NULL) {
     if (arena->capacity == 0) {
 	arena->capacity = SDM_ARENA_DEFAULT_CAP;
@@ -49,9 +57,11 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
     size = ((size / SDM_ARENA_ALIGN) + 1) * SDM_ARENA_ALIGN;
 
   if (arena->used + size > arena->capacity) {
-    fprintf(stderr, "ERR: Arena alloc failed\n");
-    exit(1);
+    assert(arena->next != NULL);
+    sdm_arena_init(arena->next, arena->capacity);
+    return sdm_arena_alloc(arena->next, size);
   }
+  
   void *ret_val = arena->memory + arena->used;
   arena->used += (size == 0) ? SDM_ARENA_ALIGN : size;
   return ret_val;
@@ -59,6 +69,11 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
 
 void sdm_arena_destroy(SDM_MemArena *arena) {
   // TODO: If implemented as a linked-list of arenas, destroy them recursively
+  if (arena->next->memory != NULL) {
+    sdm_arena_destroy(arena->next);
+  }
+  assert(arena->next != NULL);
+  free(arena->next);
   arena->capacity = 0;
   free(arena->memory);
 }
