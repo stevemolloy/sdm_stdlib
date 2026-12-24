@@ -15,6 +15,7 @@ struct SDM_MemArena {
   SDM_MemArena *next;
 };
 
+// TODO: Add memory bookmark/rewind functionality
 void sdm_arena_init(SDM_MemArena *arena, size_t capacity);
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size);
 void sdm_arena_destroy(SDM_MemArena *arena);
@@ -56,6 +57,7 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
   if (remainder != 0)
     size = ((size / SDM_ARENA_ALIGN) + 1) * SDM_ARENA_ALIGN;
 
+  // TODO: The following line contains a bug since since could still be zero
   if (arena->used + size > arena->capacity) {
     assert(arena->next != NULL);
     if (arena->next->capacity == 0) {
