@@ -63,7 +63,6 @@ int main(void) {
   SDM_StringView word = SDM_SV_chop_next_word(&test_sv);
   char *word_cstr = SDM_SV_to_cstring(word);
   assert(strcmp(word_cstr, "Hello") == 0);
-  free(word_cstr);
   
   while (word.len > 0) {
     printf("Word = \"%.*s\"\n", (int)word.len, word.str);

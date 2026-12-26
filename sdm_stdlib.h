@@ -35,7 +35,7 @@ typedef struct SDM_StringView {
   size_t len;
 } SDM_StringView;
 
-// TODO: DO SDM_StringViews need "peek" functionality?
+// TODO: Do SDM_StringViews need "peek" functionality?
 char SDM_SV_chop_char(SDM_StringView *sv);
 void SDM_SV_trim_left(SDM_StringView *sv);
 void SDM_SV_trim_right(SDM_StringView *sv);
@@ -49,6 +49,14 @@ char *SDM_SV_to_cstring(SDM_StringView sv);
 
 #ifdef SDM_STDLIB_IMPLEMENTATION
 
+// TODO: This is the start of a temp buffer implementation
+// It needs more thought, and more functionality.
+// For example: bookmarking and rewinding
+#define SDM_TEMP_BUFFER_CAP (1*1024*1024)
+static char _sdm_temp_buffer[SDM_TEMP_BUFFER_CAP];
+size_t _sdm_temp_buffer_ptr = 0;
+
+// TODO: Should this allocate into a temp buffer/arena?
 size_t read_entire_file(const char *filename, char **contents) {
   int fd = open(filename, O_RDONLY);
   struct stat st;
@@ -174,7 +182,9 @@ SDM_StringView SDM_cstring_to_SV(const char *cstr) {
 }
 
 char *SDM_SV_to_cstring(SDM_StringView sv) {
-  char *cstr = calloc(sv.len + 1, sizeof(char));
+  char *cstr = _sdm_temp_buffer + _sdm_temp_buffer_ptr;
+  _sdm_temp_buffer_ptr += sv.len + 1;
+  assert(_sdm_temp_buffer_ptr < SDM_TEMP_BUFFER_CAP);
   assert(cstr != NULL);
   memcpy(cstr, sv.str, sv.len);
   return cstr;
