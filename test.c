@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define SDM_STDLIB_IMPLEMENTATION
 #include "sdm_stdlib.h"
@@ -35,6 +36,40 @@ int main(void) {
   printf("small_ptr3 = %p (%c)\n", small_ptr3, *small_ptr3);
 
   sdm_arena_destroy(&small_arena);
+
+  // Testing StringView
+
+  //  const char *filename = "exampletext.txt";
+  //  char *contents;
+  //  size_t sz = read_entire_file(filename, &contents);
+  //  SDM_StringView contents_sv = (SDM_StringView){.str = contents, .len = sz};
+  //
+  //  while (contents_sv.len > 0) {
+  //    SDM_SV_trim_left(&contents_sv);
+  //    SDM_StringView new_word = SDM_SV_chop_next_word(&contents_sv);
+  //    SDM_SV_trim_left(&contents_sv);
+  //  }
+  //
+  // free(contents);
+  
+  const char *test_string = "   Hello world from SDM stdlib!   ";
+  SDM_StringView test_sv = SDM_cstring_to_SV(test_string);
+
+  SDM_SV_trim(&test_sv);
+  assert(test_sv.len == 28);
+  assert(memcmp(test_sv.str, "Hello world from SDM stdlib!", test_sv.len) == 0);
+  printf("Trimming tests passed!\n");
+
+  SDM_StringView word = SDM_SV_chop_next_word(&test_sv);
+  char *word_cstr = SDM_SV_to_cstring(word);
+  assert(strcmp(word_cstr, "Hello") == 0);
+  free(word_cstr);
+  
+  while (word.len > 0) {
+    printf("Word = \"%.*s\"\n", (int)word.len, word.str);
+    SDM_SV_trim_left(&test_sv);
+    word = SDM_SV_chop_next_word(&test_sv);
+  }
 
   return 0;
 }

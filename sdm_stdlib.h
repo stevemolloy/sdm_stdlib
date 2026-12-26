@@ -5,7 +5,16 @@
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
+#include <ctype.h>
+#include <stdbool.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
+size_t read_entire_file(const char *filename, char **contents);
+
+// MemArena
 typedef struct SDM_MemArena SDM_MemArena;
 
 struct SDM_MemArena {
@@ -20,9 +29,44 @@ void sdm_arena_init(SDM_MemArena *arena, size_t capacity);
 void *sdm_arena_alloc(SDM_MemArena *arena, size_t size);
 void sdm_arena_destroy(SDM_MemArena *arena);
 
+// StringView
+typedef struct SDM_StringView {
+  const char *str;
+  size_t len;
+} SDM_StringView;
+
+// TODO: DO SDM_StringViews need "peek" functionality?
+char SDM_SV_chop_char(SDM_StringView *sv);
+void SDM_SV_trim_left(SDM_StringView *sv);
+void SDM_SV_trim_right(SDM_StringView *sv);
+void SDM_SV_trim(SDM_StringView *sv);
+SDM_StringView SDM_SV_chop_by_predicate(SDM_StringView *sv, bool (*func)(char c));
+SDM_StringView SDM_SV_chop_next_word(SDM_StringView *sv);
+SDM_StringView SDM_cstring_to_SV(const char *cstr);
+char *SDM_SV_to_cstring(SDM_StringView sv);
+
 #endif /* _SDM_STDLIB_H_ */
 
 #ifdef SDM_STDLIB_IMPLEMENTATION
+
+size_t read_entire_file(const char *filename, char **contents) {
+  int fd = open(filename, O_RDONLY);
+  struct stat st;
+  int ret = fstat(fd, &st);
+  assert(ret==0);
+  size_t sz = st.st_size;
+
+  char *mapped = (char*)mmap(NULL, sz, PROT_READ, MAP_PRIVATE, fd, 0);
+  close(fd);
+
+  *contents = (char*)calloc(sz + 1, sizeof(char));
+  assert(*contents != NULL);
+
+  memcpy(*contents, mapped, sz);
+  munmap(mapped, sz);
+
+  return sz;
+}
 
 #define SDM_ARENA_ALIGN 0x20
 #define SDM_ARENA_DEFAULT_CAP (8 * 1024 * 1024)
@@ -79,6 +123,61 @@ void sdm_arena_destroy(SDM_MemArena *arena) {
   free(arena->next);
   arena->capacity = 0;
   free(arena->memory);
+}
+
+// SDM_StringView implementations
+
+char SDM_SV_chop_char(SDM_StringView *sv) {
+  assert(sv->len > 0);
+  char ret = sv->str[0];
+  sv->len -= 1;
+  sv->str += 1;
+  return ret;
+}
+
+void SDM_SV_trim_left(SDM_StringView *sv) {
+  while (sv->len > 0 && isspace(sv->str[0]))
+    SDM_SV_chop_char(sv);
+}
+
+void SDM_SV_trim_right(SDM_StringView *sv) {
+  while (sv->len > 0 && isspace(sv->str[sv->len - 1]))
+      sv->len -= 1;
+}
+
+void SDM_SV_trim(SDM_StringView *sv) {
+  SDM_SV_trim_left(sv);
+  SDM_SV_trim_right(sv);
+}
+
+SDM_StringView SDM_SV_chop_by_predicate(SDM_StringView *sv, bool (*func)(char c)) {
+  SDM_StringView ret = {.str = sv->str, .len = 0};
+
+  while (sv->len > 0 && func(sv->str[0])) {
+    ret.len += 1;
+    SDM_SV_chop_char(sv);
+  }
+
+  return ret;
+}
+
+bool not_whitespace(char c) {
+  return !isspace(c);
+}
+
+SDM_StringView SDM_SV_chop_next_word(SDM_StringView *sv) {
+  return SDM_SV_chop_by_predicate(sv, not_whitespace);
+}
+
+SDM_StringView SDM_cstring_to_SV(const char *cstr) {
+  return (SDM_StringView){.str = cstr, .len = strlen(cstr)};
+}
+
+char *SDM_SV_to_cstring(SDM_StringView sv) {
+  char *cstr = calloc(sv.len + 1, sizeof(char));
+  assert(cstr != NULL);
+  memcpy(cstr, sv.str, sv.len);
+  return cstr;
 }
 
 #endif // SDM_STDLIB_IMPLEMENTATION
