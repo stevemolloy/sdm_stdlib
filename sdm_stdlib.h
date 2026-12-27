@@ -35,15 +35,15 @@ typedef struct SDM_StringView {
   size_t len;
 } SDM_StringView;
 
-// TODO: Do SDM_StringViews need "peek" functionality?
-char SDM_SV_chop_char(SDM_StringView *sv);
-void SDM_SV_trim_left(SDM_StringView *sv);
-void SDM_SV_trim_right(SDM_StringView *sv);
-void SDM_SV_trim(SDM_StringView *sv);
-SDM_StringView SDM_SV_chop_by_predicate(SDM_StringView *sv, bool (*func)(char c));
-SDM_StringView SDM_SV_chop_next_word(SDM_StringView *sv);
-SDM_StringView SDM_cstring_to_SV(const char *cstr);
-char *SDM_SV_to_cstring(SDM_StringView sv);
+// TODO: Do sdm_StringViews need "peek" functionality?
+char sdm_SV_chop_char(SDM_StringView *sv);
+void sdm_SV_trim_left(SDM_StringView *sv);
+void sdm_SV_trim_right(SDM_StringView *sv);
+void sdm_SV_trim(SDM_StringView *sv);
+SDM_StringView sdm_SV_chop_by_predicate(SDM_StringView *sv, bool (*func)(char c));
+SDM_StringView sdm_SV_chop_next_word(SDM_StringView *sv);
+SDM_StringView sdm_cstring_to_SV(const char *cstr);
+char *sdm_SV_to_cstring(SDM_StringView sv);
 
 #endif /* _SDM_STDLIB_H_ */
 
@@ -135,7 +135,7 @@ void sdm_arena_destroy(SDM_MemArena *arena) {
 
 // SDM_StringView implementations
 
-char SDM_SV_chop_char(SDM_StringView *sv) {
+char sdm_SV_chop_char(SDM_StringView *sv) {
   assert(sv->len > 0);
   char ret = sv->str[0];
   sv->len -= 1;
@@ -143,27 +143,27 @@ char SDM_SV_chop_char(SDM_StringView *sv) {
   return ret;
 }
 
-void SDM_SV_trim_left(SDM_StringView *sv) {
+void sdm_SV_trim_left(SDM_StringView *sv) {
   while (sv->len > 0 && isspace(sv->str[0]))
-    SDM_SV_chop_char(sv);
+    sdm_SV_chop_char(sv);
 }
 
-void SDM_SV_trim_right(SDM_StringView *sv) {
+void sdm_SV_trim_right(SDM_StringView *sv) {
   while (sv->len > 0 && isspace(sv->str[sv->len - 1]))
       sv->len -= 1;
 }
 
-void SDM_SV_trim(SDM_StringView *sv) {
-  SDM_SV_trim_left(sv);
-  SDM_SV_trim_right(sv);
+void sdm_SV_trim(SDM_StringView *sv) {
+  sdm_SV_trim_left(sv);
+  sdm_SV_trim_right(sv);
 }
 
-SDM_StringView SDM_SV_chop_by_predicate(SDM_StringView *sv, bool (*func)(char c)) {
+SDM_StringView sdm_SV_chop_by_predicate(SDM_StringView *sv, bool (*func)(char c)) {
   SDM_StringView ret = {.str = sv->str, .len = 0};
 
   while (sv->len > 0 && func(sv->str[0])) {
     ret.len += 1;
-    SDM_SV_chop_char(sv);
+    sdm_SV_chop_char(sv);
   }
 
   return ret;
@@ -173,15 +173,15 @@ bool not_whitespace(char c) {
   return !isspace(c);
 }
 
-SDM_StringView SDM_SV_chop_next_word(SDM_StringView *sv) {
-  return SDM_SV_chop_by_predicate(sv, not_whitespace);
+SDM_StringView sdm_SV_chop_next_word(SDM_StringView *sv) {
+  return sdm_SV_chop_by_predicate(sv, not_whitespace);
 }
 
-SDM_StringView SDM_cstring_to_SV(const char *cstr) {
+SDM_StringView sdm_cstring_to_SV(const char *cstr) {
   return (SDM_StringView){.str = cstr, .len = strlen(cstr)};
 }
 
-char *SDM_SV_to_cstring(SDM_StringView sv) {
+char *sdm_SV_to_cstring(SDM_StringView sv) {
   char *cstr = _sdm_temp_buffer + _sdm_temp_buffer_ptr;
   _sdm_temp_buffer_ptr += sv.len + 1;
   assert(_sdm_temp_buffer_ptr < SDM_TEMP_BUFFER_CAP);
