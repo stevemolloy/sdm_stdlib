@@ -45,6 +45,28 @@ SDM_StringView sdm_SV_chop_next_word(SDM_StringView *sv);
 SDM_StringView sdm_cstring_to_SV(const char *cstr);
 char *sdm_SV_to_cstring(SDM_StringView sv);
 
+// Hashmap
+typedef struct SDM_Hash_Entry {
+  SDM_StringView key;
+  void *value;
+} SDM_Hash_Entry;
+
+typedef struct SDM_HashMap {
+  SDM_Hash_Entry *entries;
+  size_t count;
+  size_t capacity;
+  size_t _value_size;
+  void *_data;
+} SDM_HashMap;
+
+#define sdm_hashmap_init(hm, capacity, value_type)                             \
+  _sdm_hashmap_init((hm), (capacity), sizeof(value_type))
+void _sdm_hashmap_init(SDM_HashMap *hm, size_t capacity, size_t value_size);
+void *sdm_hashmap_get(SDM_HashMap *hm, SDM_StringView key);
+int sdm_hashmap_geti(SDM_HashMap *hm, SDM_StringView key);
+SDM_Hash_Entry *sdm_hashmap_put(SDM_HashMap *hm, SDM_StringView key, void *value);
+void sdm_hashmap_destroy(SDM_HashMap *hm);
+
 #endif /* _SDM_STDLIB_H_ */
 
 #ifdef SDM_STDLIB_IMPLEMENTATION
@@ -188,6 +210,104 @@ char *sdm_SV_to_cstring(SDM_StringView sv) {
   assert(cstr != NULL);
   memcpy(cstr, sv.str, sv.len);
   return cstr;
+}
+
+// Hashmap
+void _sdm_hashmap_init(SDM_HashMap *hm, size_t capacity, size_t value_size) {
+  hm->count = 0;
+  hm->capacity = capacity;
+  hm->_value_size = value_size;
+
+  hm->entries = calloc(capacity, sizeof(SDM_Hash_Entry));
+  if (hm->entries == NULL) {
+      fprintf(stderr, "ERR: Memory error.\n");
+      exit(1);
+  }
+
+  hm->_data = calloc(capacity, value_size);
+  if (hm->_data == NULL) {
+      fprintf(stderr, "ERR: Memory error.\n");
+      exit(1);
+  }
+}
+
+static size_t sv_hash(SDM_StringView sv) {
+  size_t hash_val = 17;
+  for (size_t i = 0; i < sv.len; i++)
+    hash_val += (size_t)sv.str[i] * 33;
+  return hash_val;
+}
+
+static bool sv_compare(SDM_StringView sv1, SDM_StringView sv2) {
+  if (sv1.len != sv2.len)
+    return false;
+  for (size_t i = 0; i < sv1.len; i++) {
+      if (sv1.str[i] != sv2.str[i]) return false;
+  }
+  return true;
+}
+
+void *sdm_hashmap_get(SDM_HashMap *hm, SDM_StringView key) {
+  int index = sdm_hashmap_geti(hm, key);
+  if (index < 0)
+    return NULL;
+  return hm->entries[index].value;
+}
+
+int sdm_hashmap_geti(SDM_HashMap *hm, SDM_StringView key) {
+  size_t hash = sv_hash(key) % hm->capacity;
+
+  size_t count = 0;
+  while (!sv_compare(hm->entries[hash].key, key)) {
+    if (hm->entries[hash].key.len == 0)
+      return -1;
+    hash = (hash + 1) % hm->capacity;
+    count += 1;
+    if (count == hm->capacity) return -1;
+  }
+
+  return hash;
+}
+
+SDM_Hash_Entry *sdm_hashmap_put(
+    SDM_HashMap *hm,
+    SDM_StringView key,
+    void *value) {
+  if (hm->count == hm->capacity) {
+    fprintf(stderr, "ERR: Hashmap full\n");
+    exit(1);
+  }
+  size_t hash = sv_hash(key) % hm->capacity;
+  int index = sdm_hashmap_geti(hm, key);
+  if (index < 0)
+    index = hash;
+  void *data_dest = hm->_data + (index * hm->_value_size);
+  memcpy(data_dest, value, hm->_value_size);
+
+  SDM_Hash_Entry entry = {.key = key, .value = data_dest};
+  hm->entries[index] = entry;
+
+  hm->count += 1;
+  
+  return &hm->entries[index];
+}
+
+// typedef struct SDM_Hash_Entry {
+//   SDM_StringView key;
+//   void *value;
+// } SDM_Hash_Entry;
+
+// typedef struct SDM_HashMap {
+//   SDM_Hash_Entry *entries;
+//   size_t count;
+//   size_t capacity;
+//   size_t _value_size;
+//   void *_data;
+// } SDM_HashMap;
+
+void sdm_hashmap_destroy(SDM_HashMap *hm) {
+  free(hm->entries);
+  free(hm->_data);
 }
 
 #endif // SDM_STDLIB_IMPLEMENTATION

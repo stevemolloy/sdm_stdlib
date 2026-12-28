@@ -70,5 +70,30 @@ int main(void) {
     word = sdm_SV_chop_next_word(&test_sv);
   }
 
+  SDM_HashMap hm = {0};
+  sdm_hashmap_init(&hm, 1024, int32_t);
+
+  char *keys[] = {"enthusiastic", "idiot"};
+  int values[] = {42, 1337};
+  size_t num_keys = sizeof(keys) / sizeof(keys[0]);
+
+  for (size_t i = 0; i < num_keys; i++) {
+      sdm_hashmap_put(&hm, sdm_cstring_to_SV(keys[i]), (void*)&values[i]);
+  }
+
+  int my_value = *(int *)sdm_hashmap_get(&hm, sdm_cstring_to_SV(keys[0]));
+  if (my_value == values[0]) {
+      printf("Recovered data from HM successfully!\n");
+  } else {
+      printf("Data recovery from HM FAILED!\n");
+  }
+
+  my_value = sdm_hashmap_geti(&hm, sdm_cstring_to_SV("nonsense"));
+  if (my_value < 0)
+    printf("Successfully could not find non existing key!\n");
+  else printf("Erroneously found non existing key!\n");
+
+  sdm_hashmap_destroy(&hm);
+    
   return 0;
 }
