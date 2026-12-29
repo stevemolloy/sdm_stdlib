@@ -292,19 +292,6 @@ SDM_Hash_Entry *sdm_hashmap_put(
   return &hm->entries[index];
 }
 
-// typedef struct SDM_Hash_Entry {
-//   SDM_StringView key;
-//   void *value;
-// } SDM_Hash_Entry;
-
-// typedef struct SDM_HashMap {
-//   SDM_Hash_Entry *entries;
-//   size_t count;
-//   size_t capacity;
-//   size_t _value_size;
-//   void *_data;
-// } SDM_HashMap;
-
 void sdm_hashmap_destroy(SDM_HashMap *hm) {
   free(hm->entries);
   free(hm->_data);
