@@ -79,6 +79,8 @@ static char _sdm_temp_buffer[SDM_TEMP_BUFFER_CAP];
 size_t _sdm_temp_buffer_ptr = 0;
 
 // TODO: Should this allocate into a temp buffer/arena?
+// TODO: This should have the sdm_ prefix
+// TODO: Error checking on open, fstat, mmap, empty files
 size_t read_entire_file(const char *filename, char **contents) {
   int fd = open(filename, O_RDONLY);
   struct stat st;
@@ -146,6 +148,8 @@ void *sdm_arena_alloc(SDM_MemArena *arena, size_t size) {
 }
 
 void sdm_arena_destroy(SDM_MemArena *arena) {
+  // TODO: Make sure "arena" is not a NULL pointer
+  // TODO: Make sure "arena->next" is not a NULL pointer
   if (arena->next->memory != NULL) {
     sdm_arena_destroy(arena->next);
   }
@@ -209,6 +213,7 @@ char *sdm_SV_to_cstring(SDM_StringView sv) {
   assert(_sdm_temp_buffer_ptr < SDM_TEMP_BUFFER_CAP);
   assert(cstr != NULL);
   memcpy(cstr, sv.str, sv.len);
+  // TODO: Add null-termination to end of strings
   return cstr;
 }
 
@@ -232,7 +237,10 @@ void _sdm_hashmap_init(SDM_HashMap *hm, size_t capacity, size_t value_size) {
 }
 
 static size_t sv_hash(SDM_StringView sv) {
-  size_t hash_val = 17;
+  // TODO: This hash produces identical results for anagrams. Is that bad?
+  // Maybe "hash_val += hash_val * 33 + (size_t)sv.str[i]" ?
+  // But the anagram property makes this useful for testing collisions...
+  size_t hash_val = 17;  // TODO: djb2 uses 5381
   for (size_t i = 0; i < sv.len; i++)
     hash_val += (size_t)sv.str[i] * 33;
   return hash_val;
@@ -269,6 +277,7 @@ int sdm_hashmap_geti(SDM_HashMap *hm, SDM_StringView key) {
   return hash;
 }
 
+// TODO: Major bug! This function does not look for collisions!
 SDM_Hash_Entry *sdm_hashmap_put(
     SDM_HashMap *hm,
     SDM_StringView key,
